@@ -2,10 +2,9 @@ import ipaddress
 import json
 import shutil
 import uuid
-from pathlib import Path
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Form, HTTPException
 from fastapi.responses import Response
 
 from app.task_store import TASKS_DIR, count_active_tasks, read_json, task_dir, write_json
@@ -72,7 +71,6 @@ def load_task(task_id: str):
         "optionalWorkflow": stored_request["optionalWorkflow"],
         "reportLanguage": stored_request["reportLanguage"],
         "warningAcknowledged": stored_request["warningAcknowledged"],
-        "files": stored_request["files"],
         "state": stored_status["state"],
         "tasksAhead": stored_status["tasksAhead"],
         "round": stored_status["round"],
@@ -83,14 +81,13 @@ def load_task(task_id: str):
 
 # Creates a task folder and returns the task id
 @router.post("/tasks")
-async def create_task(
+def create_task(
     url: str = Form(...),
     expectedUserFlow: str = Form(...),
     fields: str = Form("[]"),
     optionalWorkflow: str = Form(""),
     reportLanguage: str = Form(...),
     warningAcknowledged: str = Form("false"),
-    files: list[UploadFile] = File(default=[]),
 ):
     if warningAcknowledged != "true":
         raise HTTPException(status_code=400, detail="Warning acknowledgment is required")
@@ -110,21 +107,8 @@ async def create_task(
 
     task_id = uuid.uuid4().hex
     folder = TASKS_DIR / task_id
-    files_dir = folder / "files"
     cases_dir = folder / "cases"
-    files_dir.mkdir(parents=True)
-    cases_dir.mkdir()
-
-    stored_files = []
-    for upload in files:
-        if not upload.filename:
-            continue
-        safe_name = Path(upload.filename).name
-        if not safe_name:
-            continue
-        target = files_dir / safe_name
-        target.write_bytes(await upload.read())
-        stored_files.append(safe_name)
+    cases_dir.mkdir(parents=True)
 
     write_json(
         folder / "request.json",
@@ -135,7 +119,6 @@ async def create_task(
             "optionalWorkflow": optionalWorkflow.strip(),
             "reportLanguage": reportLanguage,
             "warningAcknowledged": True,
-            "files": stored_files,
         },
     )
     write_json(
@@ -157,7 +140,7 @@ def get_task(task_id: str):
     return load_task(task_id)
 
 
-# Deletes one task folder, including uploads and any partial report
+# Deletes one task folder, including any partial report
 @router.delete("/tasks/{task_id}", status_code=204)
 def delete_task(task_id: str):
     folder = task_dir(task_id)

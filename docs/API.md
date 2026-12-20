@@ -44,7 +44,6 @@ Public. Body is multipart form fields. Creates one task and returns its `taskId`
 | `optionalWorkflow` | string | Optional. Default `""`. Stored trimmed |
 | `reportLanguage` | string | Required. `en` or `zh-Hant` |
 | `warningAcknowledged` | string | Optional. Default `"false"`. Must be the string `true` |
-| `files` | file | Optional. May be sent more than once. A part with an empty filename is skipped. The stored name is the last path segment of the uploaded filename |
 
 ### 200
 
@@ -85,14 +84,13 @@ Public. No body. Returns the stored task for one `taskId`. `taskId` is the value
 | `optionalWorkflow` | string |
 | `reportLanguage` | string |
 | `warningAcknowledged` | boolean |
-| `files` | array of strings |
 | `state` | string |
 | `tasksAhead` | integer |
 | `round` | string |
 | `viewport` | string |
 | `statusLine` | string |
 
-The request fields are the values stored at create. `warningAcknowledged` is `true`. `files` is the list of stored upload names. Create writes `state` as `queued`, `tasksAhead` as the number of tasks already `queued` or `running`, `round` and `viewport` as `""`, and `statusLine` as `"The task is waiting."`. GET returns those stored status values with the request fields. `state` is `queued`, `running`, or `finished`. `round` is `predefined`, `expected_user_flow`, `optional`, `freestyle`, or `""`. `viewport` is `desktop-chromium`, `desktop-webkit`, `phone-chromium`, `phone-webkit`, or `""`.
+The request fields are the values stored at create. `warningAcknowledged` is `true`. Create writes `state` as `queued`, `tasksAhead` as the number of tasks already `queued` or `running`, `round` and `viewport` as `""`, and `statusLine` as `"The task is waiting."`. GET returns those stored status values with the request fields. `state` is `queued`, `running`, or `finished`. `round` is `predefined`, `expected_user_flow`, `optional`, `freestyle`, or `""`. `viewport` is `desktop-chromium`, `desktop-webkit`, `phone-chromium`, `phone-webkit`, or `""`.
 
 ```json
 {
@@ -103,7 +101,6 @@ The request fields are the values stored at create. `warningAcknowledged` is `tr
   "optionalWorkflow": "",
   "reportLanguage": "en",
   "warningAcknowledged": true,
-  "files": [],
   "state": "queued",
   "tasksAhead": 0,
   "round": "",
@@ -122,7 +119,7 @@ The request fields are the values stored at create. `warningAcknowledged` is `tr
 
 ## DELETE /tasks/{taskId}
 
-Public. No body. Deletes the task, including uploads and any partial report. After success, the other task routes return 404 for this `taskId`. A second delete is 404.
+Public. No body. Deletes the task, including any partial report. After success, the other task routes return 404 for this `taskId`. A second delete is 404.
 
 ### 204
 
