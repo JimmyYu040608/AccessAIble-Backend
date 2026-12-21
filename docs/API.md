@@ -39,9 +39,8 @@ Public. Body is multipart form fields. Creates one task and returns its `taskId`
 | Field | Type | Rule |
 |-------|------|------|
 | `url` | string | Required. Trimmed. Whitespace-only is 400. Rejected when the host is `localhost`, a name ending in `.localhost`, or a loopback, private, link-local, unspecified, or IPv4 `0.0.0.0/8` address. A missing scheme is treated as `https` for that host check. The stored value is the trimmed string as sent |
-| `expectedUserFlow` | string | Required. Trimmed. Whitespace-only is 400 |
 | `fields` | string | Optional. Default `[]`. JSON text whose value is a list. The list items are stored as given |
-| `optionalWorkflow` | string | Optional. Default `""`. Stored trimmed |
+| `customWorkflow` | string | Optional. Default `""`. Stored trimmed |
 | `reportLanguage` | string | Required. `en` or `zh-Hant` |
 | `warningAcknowledged` | string | Optional. Default `"false"`. Must be the string `true` |
 
@@ -60,12 +59,12 @@ Public. Body is multipart form fields. Creates one task and returns its `taskId`
 | Status | Body | When |
 |--------|------|------|
 | 400 | `{ "detail": "Warning acknowledgment is required" }` | `warningAcknowledged` is omitted or is any value other than `true` |
-| 400 | `{ "detail": "URL and expected user flow are required" }` | `url` or `expectedUserFlow` is only whitespace |
+| 400 | `{ "detail": "URL is required" }` | `url` is only whitespace |
 | 400 | `{ "detail": "Report language must be en or zh-Hant" }` | `reportLanguage` is present and is not `en` or `zh-Hant` |
 | 400 | `{ "detail": "Local or private URLs are not allowed" }` | `url` is a local or private address under the rule above |
 | 400 | `{ "detail": "fields must be JSON" }` | `fields` is not valid JSON |
 | 400 | `{ "detail": "fields must be a list" }` | `fields` is JSON and is not a list |
-| 422 | `{ "detail": [ { "type": "missing", "loc": ["body", "url"], "msg": "Field required", "input": null } ] }` | `url`, `expectedUserFlow`, or `reportLanguage` is missing or empty. `loc` names the missing field. Several missing fields produce several objects |
+| 422 | `{ "detail": [ { "type": "missing", "loc": ["body", "url"], "msg": "Field required", "input": null } ] }` | `url` or `reportLanguage` is missing or empty. `loc` names the missing field. Several missing fields produce several objects |
 
 ---
 
@@ -79,9 +78,8 @@ Public. No body. Returns the stored task for one `taskId`. `taskId` is the value
 |-------|------|
 | `taskId` | string |
 | `url` | string |
-| `expectedUserFlow` | string |
 | `fields` | array |
-| `optionalWorkflow` | string |
+| `customWorkflow` | string |
 | `reportLanguage` | string |
 | `warningAcknowledged` | boolean |
 | `state` | string |
@@ -90,15 +88,14 @@ Public. No body. Returns the stored task for one `taskId`. `taskId` is the value
 | `viewport` | string |
 | `statusLine` | string |
 
-The request fields are the values stored at create. `warningAcknowledged` is `true`. Create writes `state` as `queued`, `tasksAhead` as the number of tasks already `queued` or `running`, `round` and `viewport` as `""`, and `statusLine` as `"The task is waiting."`. GET returns those stored status values with the request fields. `state` is `queued`, `running`, or `finished`. `round` is `predefined`, `expected_user_flow`, `optional`, `freestyle`, or `""`. `viewport` is `desktop-chromium`, `desktop-webkit`, `phone-chromium`, `phone-webkit`, or `""`.
+The request fields are the values stored at create. `warningAcknowledged` is `true`. Create writes `state` as `queued`, `tasksAhead` as the number of tasks already `queued` or `running`, `round` and `viewport` as `""`, and `statusLine` as `"The task is waiting."`. GET returns those stored status values with the request fields. `state` is `queued`, `running`, or `finished`. `round` is `predefined`, `custom_workflow`, `freestyle`, or `""`. `viewport` is `desktop-chromium`, `desktop-webkit`, `phone-chromium`, `phone-webkit`, or `""`.
 
 ```json
 {
   "taskId": "7c9e6679742540de944be07fc1f90ae7",
   "url": "https://example.com/apply",
-  "expectedUserFlow": "Open the form and submit.",
   "fields": [],
-  "optionalWorkflow": "",
+  "customWorkflow": "",
   "reportLanguage": "en",
   "warningAcknowledged": true,
   "state": "queued",

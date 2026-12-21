@@ -66,9 +66,8 @@ def load_task(task_id: str):
     return {
         "taskId": task_id,
         "url": stored_request["url"],
-        "expectedUserFlow": stored_request["expectedUserFlow"],
         "fields": stored_request["fields"],
-        "optionalWorkflow": stored_request["optionalWorkflow"],
+        "customWorkflow": stored_request["customWorkflow"],
         "reportLanguage": stored_request["reportLanguage"],
         "warningAcknowledged": stored_request["warningAcknowledged"],
         "state": stored_status["state"],
@@ -83,16 +82,15 @@ def load_task(task_id: str):
 @router.post("/tasks")
 def create_task(
     url: str = Form(...),
-    expectedUserFlow: str = Form(...),
     fields: str = Form("[]"),
-    optionalWorkflow: str = Form(""),
+    customWorkflow: str = Form(""),
     reportLanguage: str = Form(...),
     warningAcknowledged: str = Form("false"),
 ):
     if warningAcknowledged != "true":
         raise HTTPException(status_code=400, detail="Warning acknowledgment is required")
-    if not url.strip() or not expectedUserFlow.strip():
-        raise HTTPException(status_code=400, detail="URL and expected user flow are required")
+    if not url.strip():
+        raise HTTPException(status_code=400, detail="URL is required")
     if reportLanguage not in {"en", "zh-Hant"}:
         raise HTTPException(status_code=400, detail="Report language must be en or zh-Hant")
     if is_local_or_private_url(url):
@@ -114,9 +112,8 @@ def create_task(
         folder / "request.json",
         {
             "url": url.strip(),
-            "expectedUserFlow": expectedUserFlow.strip(),
             "fields": field_list,
-            "optionalWorkflow": optionalWorkflow.strip(),
+            "customWorkflow": customWorkflow.strip(),
             "reportLanguage": reportLanguage,
             "warningAcknowledged": True,
         },
