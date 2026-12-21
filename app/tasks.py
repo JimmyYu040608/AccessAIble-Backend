@@ -4,9 +4,10 @@ import shutil
 import uuid
 from urllib.parse import urlparse
 
-from fastapi import APIRouter, Form, HTTPException
+from fastapi import APIRouter, Form, Header, HTTPException
 from fastapi.responses import Response
 
+from app.auth import optional_demo_user
 from app.task_store import TASKS_DIR, count_active_tasks, read_json, task_dir, write_json
 
 router = APIRouter()
@@ -70,6 +71,7 @@ def load_task(task_id: str):
         "customWorkflow": stored_request["customWorkflow"],
         "reportLanguage": stored_request["reportLanguage"],
         "warningAcknowledged": stored_request["warningAcknowledged"],
+        "access": stored_request.get("access", "guest"),
         "state": stored_status["state"],
         "tasksAhead": stored_status["tasksAhead"],
         "round": stored_status["round"],
@@ -86,7 +88,9 @@ def create_task(
     customWorkflow: str = Form(""),
     reportLanguage: str = Form(...),
     warningAcknowledged: str = Form("false"),
+    authorization: str | None = Header(default=None),
 ):
+    signed_in_email = optional_demo_user(authorization)
     if warningAcknowledged != "true":
         raise HTTPException(status_code=400, detail="Warning acknowledgment is required")
     if not url.strip():
@@ -103,6 +107,14 @@ def create_task(
     if not isinstance(field_list, list):
         raise HTTPException(status_code=400, detail="fields must be a list")
 
+    workflow = customWorkflow.strip()
+    if signed_in_email is None and workflow:
+        raise HTTPException(
+            status_code=401,
+            detail="Login is required to submit a custom workflow",
+        )
+    access = "account" if signed_in_email else "guest"
+
     task_id = uuid.uuid4().hex
     folder = TASKS_DIR / task_id
     cases_dir = folder / "cases"
@@ -113,9 +125,10 @@ def create_task(
         {
             "url": url.strip(),
             "fields": field_list,
-            "customWorkflow": customWorkflow.strip(),
+            "customWorkflow": workflow if signed_in_email else "",
             "reportLanguage": reportLanguage,
             "warningAcknowledged": True,
+            "access": access,
         },
     )
     write_json(
